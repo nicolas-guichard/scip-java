@@ -137,20 +137,38 @@ public class MinimizedSnapshotScipGenerator {
       // devShell). scip reads each document's source from disk via the project root recorded in the
       // index metadata and writes one annotated snapshot file per document under `snapshotOutput`.
       runScipSnapshot(scipOutput, snapshotOutput);
-      for (Document document : index.getDocumentsList()) {
-        Path expectOutput = context.expectDirectory.resolve(Paths.get(document.getRelativePath()));
-        // Read the rendered snapshot eagerly: handlers may defer evaluation (the assertion suite
-        // defers it to JUnit), and by then the `finally` block below has deleted the temp dir.
-        String obtained;
-        try {
-          obtained =
-              new String(
-                  Files.readAllBytes(snapshotOutput.resolve(document.getRelativePath())),
-                  StandardCharsets.UTF_8);
-        } catch (IOException e) {
-          throw new UncheckedIOException(e);
+      for (boolean build : new boolean[]{false, true}) {
+          List<Document> documents;
+          if (build) {
+            documents = index.getBuildDocumentsList();
+          }  else {
+            documents = index.getDocumentsList();
+          }
+        for (Document document : documents) {
+          Path expectRoot = context.expectDirectory;
+          Path actualRoot = snapshotOutput;
+          if (build) {
+            expectRoot = expectRoot.resolve("build_root");
+            actualRoot = actualRoot.resolve("build_root");
+          } else {
+            expectRoot = expectRoot.resolve("project_root");
+            actualRoot = actualRoot.resolve("project_root");
+          }
+
+          Path expectOutput = expectRoot.resolve(Paths.get(document.getRelativePath()));
+          // Read the rendered snapshot eagerly: handlers may defer evaluation (the assertion suite
+          // defers it to JUnit), and by then the `finally` block below has deleted the temp dir.
+          String obtained;
+          try {
+            obtained =
+                    new String(
+                            Files.readAllBytes(actualRoot.resolve(document.getRelativePath())),
+                            StandardCharsets.UTF_8);
+          } catch (IOException e) {
+            throw new UncheckedIOException(e);
+          }
+          handler.onSnapshotTest(context, expectOutput, () -> obtained);
         }
-        handler.onSnapshotTest(context, expectOutput, () -> obtained);
       }
     } finally {
       deleteRecursively(scipTempDir);

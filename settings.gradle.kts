@@ -19,6 +19,10 @@ dependencyResolutionManagement {
                 includeGroup("com.intellij.platform")
             }
         }
+        maven("https://maven.pkg.github.com/nicolas-guichard/scip-java") {
+            name = "githubPackages"
+            credentials(PasswordCredentials::class)
+        }
     }
 }
 

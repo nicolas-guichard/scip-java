@@ -7,7 +7,7 @@
       url = "github:NixOS/nixpkgs/nixos-26.05";
     };
     scip = {
-      url = "github:scip-code/scip";
+      url = "github:nicolas-guichard/scip/build-documents";
     };
   };
 
