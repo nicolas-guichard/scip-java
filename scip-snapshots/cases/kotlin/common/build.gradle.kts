@@ -23,7 +23,46 @@ dependencies {
     scipKotlinAnalysis(project(":scip-kotlin-analysis"))
 }
 
-val scipTargetroot = layout.buildDirectory.dir("scip-targetroot")
+val generateCodeTask = project.tasks.register("generateCode") {
+    val outputDirectory = buildroot.dir("generatedSources")
+    outputs.dir(outputDirectory)
+    doLast {
+        val snapshotsDir = outputDirectory.get().dir("snapshots")
+        snapshotsDir.asFile.mkdirs()
+        snapshotsDir.file("generated.java").asFile.writeText(
+            //language=java
+            """
+                package snapshots;
+
+                class GeneratedClassConsumer {
+                    public static void run() {
+                        System.out.println(new Class().getAsdf());
+                    }
+                }
+            """.trimIndent()
+        )
+        snapshotsDir.file("generated.kt").asFile.writeText(
+            //language=kotlin
+            """
+                package snapshots;
+
+                fun generatedClassConsumer() {
+                    println(Class().asdf);
+                }
+            """.trimIndent()
+        )
+    }
+}
+
+java.sourceSets.named("main") {
+    java.srcDir(generateCodeTask)
+}
+kotlin.sourceSets.named("main") {
+    generatedKotlin.srcDir(generateCodeTask)
+}
+
+val buildroot = layout.buildDirectory
+val scipTargetroot = buildroot.dir("scip-targetroot")
 val sourceroot = rootProject.rootDir.absolutePath
 val targetroot = scipTargetroot.get().asFile.absolutePath
 
@@ -43,6 +82,7 @@ val scipIndexKotlin = tasks.register<JavaExec>("scipIndexKotlin") {
     val sourcerootArg = sourceroot
     val targetrootArg = scipTargetroot
     val kotlinSourcesArg = kotlinSources.asFile.absolutePath
+    val generatedKotlinSourcesArg = generateCodeTask.get().outputs.files.singleFile
     argumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -53,6 +93,7 @@ val scipIndexKotlin = tasks.register<JavaExec>("scipIndexKotlin") {
                 "--classpath",
                 compileClasspath.get().asPath,
                 kotlinSourcesArg,
+                generatedKotlinSourcesArg.absolutePath,
             )
         }
     )

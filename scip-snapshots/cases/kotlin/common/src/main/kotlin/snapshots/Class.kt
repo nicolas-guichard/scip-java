@@ -19,5 +19,6 @@ class Class constructor(private var banana: Int, apple: String) :
     println(Class::class)
     println("I eat $banana for lunch")
     banana = 42
+    generatedClassConsumer()
   }
 }

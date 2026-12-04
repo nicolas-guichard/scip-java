@@ -176,6 +176,8 @@
 //    ^^^^^^ reference scip-java maven . . snapshots/Class#banana.
 //    ^^^^^^ reference scip-java maven . . snapshots/Class#getBanana().
 //    ^^^^^^ reference scip-java maven . . snapshots/Class#setBanana().
+      generatedClassConsumer()
+//    ^^^^^^^^^^^^^^^^^^^^^^ reference scip-java maven . . snapshots/generatedClassConsumer().
     }
 //  ⌃ enclosing_range_end scip-java maven . . snapshots/Class#run().
   }
