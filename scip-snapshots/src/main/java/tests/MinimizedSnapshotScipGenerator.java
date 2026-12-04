@@ -14,6 +14,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+
+import org.jetbrains.annotations.Nullable;
 import org.scip_code.scip.Document;
 import org.scip_code.scip.Index;
 import org.scip_code.scip_java.ScipJava;
@@ -25,14 +27,15 @@ import org.scip_code.scip_java.ScipJava;
 public class MinimizedSnapshotScipGenerator {
   private static final List<SnapshotCaseSpec> SNAPSHOT_CASES =
       Arrays.asList(
-          new SnapshotCaseSpec("java-common", "scip-snapshots/expected/java/common", false, "17"),
-          new SnapshotCaseSpec("java-25", "scip-snapshots/expected/java-25", false, "25"),
+          new SnapshotCaseSpec("java-common", "scip-snapshots/expected/java/common", null, false, "17"),
+          new SnapshotCaseSpec("java-25", "scip-snapshots/expected/java-25", null, false, "25"),
           new SnapshotCaseSpec(
-              "kotlin-common", "scip-snapshots/expected/kotlin/common", true, "17"));
+              "kotlin-common", "scip-snapshots/expected/kotlin/common", "../scip-build", true, "17"));
 
   public static final class SnapshotCase {
     public final String id;
     public final Path expectDirectory;
+    public final @Nullable Path buildroot;
     public final Path targetroot;
     public final boolean aggregateNoEmitInverseRelationships;
     public final String jdkVersion;
@@ -40,11 +43,13 @@ public class MinimizedSnapshotScipGenerator {
     private SnapshotCase(
         String id,
         Path expectDirectory,
+        @Nullable Path buildroot,
         Path targetroot,
         boolean aggregateNoEmitInverseRelationships,
         String jdkVersion) {
       this.id = id;
       this.expectDirectory = expectDirectory;
+      this.buildroot = buildroot;
       this.targetroot = targetroot;
       this.aggregateNoEmitInverseRelationships = aggregateNoEmitInverseRelationships;
       this.jdkVersion = jdkVersion;
@@ -58,16 +63,19 @@ public class MinimizedSnapshotScipGenerator {
   private static final class SnapshotCaseSpec {
     private final String id;
     private final String expectDirectory;
+    private final @Nullable String buildroot;
     private final boolean aggregateNoEmitInverseRelationships;
     private final String jdkVersion;
 
     private SnapshotCaseSpec(
         String id,
         String expectDirectory,
+        @Nullable String buildroot,
         boolean aggregateNoEmitInverseRelationships,
         String jdkVersion) {
       this.id = id;
       this.expectDirectory = expectDirectory;
+      this.buildroot = buildroot;
       this.aggregateNoEmitInverseRelationships = aggregateNoEmitInverseRelationships;
       this.jdkVersion = jdkVersion;
     }
@@ -76,6 +84,7 @@ public class MinimizedSnapshotScipGenerator {
       return new SnapshotCase(
           id,
           sourceroot.resolve(expectDirectory),
+          buildroot != null ? sourceroot.resolve(buildroot) : null,
           requiredPathProperty(targetrootProperty(id)),
           aggregateNoEmitInverseRelationships,
           jdkVersion);
@@ -96,6 +105,7 @@ public class MinimizedSnapshotScipGenerator {
       onTargetroot(
           snapshotCase.context(),
           handler,
+          snapshotCase.buildroot,
           snapshotCase.targetroot,
           snapshotCase.aggregateNoEmitInverseRelationships);
     } finally {
@@ -110,6 +120,7 @@ public class MinimizedSnapshotScipGenerator {
   public void onTargetroot(
       SnapshotContext context,
       SnapshotHandler handler,
+      Path buildroot,
       Path targetroot,
       boolean aggregateNoEmitInverseRelationships) {
     Path sourceroot = requiredPathProperty("snapshot.sourceroot");
@@ -123,6 +134,10 @@ public class MinimizedSnapshotScipGenerator {
                   "aggregate", "--cwd", sourceroot.toString(), "--output", scipOutput.toString()));
       if (aggregateNoEmitInverseRelationships) {
         aggregateArgs.add("--no-emit-inverse-relationships");
+      }
+      if (buildroot != null) {
+        aggregateArgs.add("--buildroot");
+        aggregateArgs.add(buildroot.toString());
       }
       aggregateArgs.add("--targetroot");
       aggregateArgs.add(targetroot.toString());

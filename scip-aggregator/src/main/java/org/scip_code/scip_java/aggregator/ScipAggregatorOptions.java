@@ -2,6 +2,8 @@ package org.scip_code.scip_java.aggregator;
 
 import java.nio.file.Path;
 import java.util.List;
+
+import org.jetbrains.annotations.Nullable;
 import org.scip_code.scip.ToolInfo;
 
 /** Configuration options to tweak the scip-aggregator command. */
@@ -9,6 +11,7 @@ public record ScipAggregatorOptions(
     List<Path> targetroots,
     Path output,
     Path sourceroot,
+    @Nullable Path buildroot,
     ScipAggregatorReporter reporter,
     ToolInfo toolInfo,
     boolean parallel,

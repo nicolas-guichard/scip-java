@@ -13,7 +13,6 @@ import java.util.ArrayList;
 import javax.tools.FileObject;
 import javax.tools.JavaFileManager;
 import javax.tools.JavaFileObject;
-import org.scip_code.scip_java.shared.NoRelativePathMode;
 import org.scip_code.scip_java.shared.ScipOptions;
 import org.scip_code.scip_java.shared.UriScheme;
 
@@ -49,19 +48,8 @@ public class ScipJavacOptions extends ScipOptions {
         }
       } else if (arg.startsWith("-sourceroot:")) {
         result.sourceroot = Paths.get(arg.substring("-sourceroot:".length())).normalize();
-      } else if (arg.startsWith("-no-relative-path:")) {
-        String value = arg.substring("-no-relative-path:".length());
-        switch (value) {
-          case "index_anyway" -> result.noRelativePath = NoRelativePathMode.INDEX_ANYWAY;
-          case "skip" -> result.noRelativePath = NoRelativePathMode.SKIP;
-          case "error" -> result.noRelativePath = NoRelativePathMode.ERROR;
-          case "warning" -> result.noRelativePath = NoRelativePathMode.WARNING;
-          default ->
-              result.errors.add(
-                  String.format(
-                      "unknown -no-relative-path mode '%s'. Valid values are %s.",
-                      value, NoRelativePathMode.validStringValues()));
-        }
+      } else if (arg.startsWith("-buildroot:")) {
+        result.buildroot = Paths.get(arg.substring("-buildroot:".length())).normalize();
       } else if (arg.equals("-build-tool:bazel")) {
         result.uriScheme = UriScheme.BAZEL;
         useJavacClassesDir = true;

@@ -6,12 +6,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.security.MessageDigest;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.HexFormat;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
+
 import org.gradle.api.Plugin;
 import org.gradle.api.Project;
 import org.gradle.api.Task;
@@ -70,6 +66,7 @@ public class ScipGradlePlugin implements Plugin<Project> {
     Gradle rootBuild = project.getGradle();
     while (rootBuild.getParent() != null) rootBuild = rootBuild.getParent();
     String sourceRoot = rootBuild.getStartParameter().getCurrentDir().toString();
+    String buildRoot = Objects.toString(extraProperties.get("scipBuildRoot"), null);
 
     // Compilation tasks we need to trigger to index all the sources we care
     // about. Built up as we detect the java and kotlin plugins.
@@ -118,6 +115,8 @@ public class ScipGradlePlugin implements Plugin<Project> {
                                   + targetRoot
                                   + " -sourceroot:"
                                   + sourceRoot
+                                  + " -buildroot:"
+                                  + buildRoot
                                   + " -randomtimestamp="
                                   + System.nanoTime()));
                 }

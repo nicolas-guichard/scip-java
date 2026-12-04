@@ -150,6 +150,7 @@ class ScipBuildTool(index: IndexCommand) : BuildTool("SCIP", index) {
     private fun indexKotlinFiles(config: Config, allKotlinFiles: List<Path>): Throwable? {
         if (allKotlinFiles.isEmpty()) return null
         val sourceroot = index.workingDirectory
+        val buildroot = index.buildroot
         val classpath = config.classpath.map { sourceroot.resolve(it).normalize() }
         val jdkHome =
             config.javaHome?.let { Paths.get(it) } ?: Paths.get(System.getProperty("java.home"))
@@ -159,6 +160,7 @@ class ScipBuildTool(index: IndexCommand) : BuildTool("SCIP", index) {
         return try {
             KotlinAnalysisIndexer(
                     sourceroot = sourceroot,
+                    buildroot = buildroot,
                     targetroot = targetroot,
                     sourceRoots = allKotlinFiles,
                     classpath = classpath,

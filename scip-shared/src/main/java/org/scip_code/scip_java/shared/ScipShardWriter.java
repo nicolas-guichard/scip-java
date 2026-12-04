@@ -15,9 +15,15 @@ public final class ScipShardWriter {
    * to {@code output}, creating parent directories as needed. The aggregator owns the per-index
    * metadata, so per-source shards intentionally omit it.
    */
-  public static void writeShard(Path output, Document document) throws IOException {
-    byte[] bytes = Index.newBuilder().addDocuments(document).build().toByteArray();
-    Files.createDirectories(output.getParent());
-    Files.write(output, bytes);
+  public static void writeShard(ScipShardPaths output, Document document) throws IOException {
+    Index.Builder builder = Index.newBuilder();
+    if (output.build) {
+      builder.addBuildDocuments(document);
+    } else {
+      builder.addDocuments(document);
+    }
+    byte[] bytes = builder.build().toByteArray();
+    Files.createDirectories(output.path.getParent());
+    Files.write(output.path, bytes);
   }
 }

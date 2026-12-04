@@ -1,5 +1,7 @@
 package org.scip_code.scip_java.aggregator;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.io.IOException;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
@@ -8,6 +10,7 @@ import java.util.*;
 public class BazelOptions {
   public final List<Path> targetroots = new ArrayList<>();
   public Path sourceroot;
+  public @Nullable Path buildroot;
   public Path output;
   public String bazelBinary = "bazel";
   public boolean isQueryMavenImports = true;
@@ -29,6 +32,8 @@ public class BazelOptions {
     System.out.println(
         "                      TIP: use --sourceroot \"$PWD\" to pass the current working"
             + " directory");
+    System.out.println("  --buildroot <path> the absolute path to the root directory of the Bazel build");
+    System.out.println("                      TIP: use --buildroot \"$PWD\" to pass the current working directory");
     System.out.println("  --output <path> the absolute path to the file that should be generated");
     System.out.println("  --parallel whether to process files in parallel");
     System.out.println(
@@ -63,6 +68,9 @@ public class BazelOptions {
       String argument = it.next();
       if (argument.equals("--sourceroot") && it.hasNext()) {
         options.sourceroot = Paths.get(it.next());
+      }
+      if (argument.equals("--buildroot") && it.hasNext()) {
+        options.buildroot = Paths.get(it.next());
       }
 
       if (argument.equals("--output")) {

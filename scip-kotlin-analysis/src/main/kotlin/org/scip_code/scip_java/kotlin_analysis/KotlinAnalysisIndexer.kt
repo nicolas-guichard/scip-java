@@ -84,6 +84,7 @@ import org.scip_code.scip_java.shared.ScipShardWriter
  */
 class KotlinAnalysisIndexer(
     private val sourceroot: Path,
+    private val buildroot: Path?,
     private val targetroot: Path,
     private val sourceRoots: List<Path>,
     private val classpath: List<Path> = emptyList(),
@@ -157,18 +158,18 @@ class KotlinAnalysisIndexer(
         val builder = ScipDocumentBuilder()
         analyze(ktFile) { ktFile.accept(IndexingVisitor(this, SymbolsCache(this), lines, builder)) }
         val relativePath =
-            ScipShardPaths.relativePath(sourceroot, Paths.get(ktFile.virtualFilePath))
+            ScipShardPaths.relativePath(sourceroot, buildroot, Paths.get(ktFile.virtualFilePath))
         return builder.build("kotlin", relativePath, text)
     }
 
     private fun writeShard(ktFile: KtFile, document: Document) {
         val absolutePath = Paths.get(ktFile.virtualFilePath).normalize()
-        val shardPath = ScipShardPaths.shardPath(targetroot, sourceroot, absolutePath)
+        val shardPath = ScipShardPaths.shardPath(targetroot, sourceroot, buildroot, absolutePath)
         if (shardPath.isPresent) {
             ScipShardWriter.writeShard(shardPath.get(), document)
         } else {
             System.err.println(
-                "given file is not under the sourceroot.\n\tSourceroot: $sourceroot\n\tFile path: $absolutePath"
+                "given file is not under the sourceroot or buildroot.\n\tSourceroot: $sourceroot\n\tBuildroot: $buildroot\n\tFile path: $absolutePath"
             )
         }
     }

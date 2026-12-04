@@ -18,6 +18,7 @@ scip-bindings = "0.10.0+build-documents"
 shadow = "9.6.1"
 spotless = "8.12.0"
 vanniktech-maven-publish = "0.37.0"
+annotations = "15.0"
 
 [libraries]
 caffeine = { module = "com.github.ben-manes.caffeine:caffeine", version = "3.3.1" }
@@ -45,6 +46,7 @@ maven-plugin-api = { module = "org.apache.maven:maven-plugin-api", version.ref =
 maven-project = { module = "org.apache.maven:maven-project", version.ref = "maven-project" }
 scip-java-bindings = { module = "org.scip-code:scip-java-bindings", version.ref = "scip-bindings" }
 scip-kotlin-bindings = { module = "org.scip-code:scip-kotlin-bindings", version.ref = "scip-bindings" }
+annotations = { group = "org.jetbrains", name = "annotations", version.ref = "annotations" }
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

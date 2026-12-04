@@ -50,6 +50,8 @@ class IndexCommand : CliktCommand(name = "index") {
             .path()
             .default(Paths.get("index.scip"))
 
+    val buildroot: Path? by option("--buildroot", help = "The root build directory.").path()
+
     val targetroot: Path? by
         option(
                 "--targetroot",

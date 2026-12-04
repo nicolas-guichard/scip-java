@@ -21,7 +21,6 @@ import javax.lang.model.util.Types;
 import javax.tools.JavaFileObject;
 import org.scip_code.scip.Document;
 import org.scip_code.scip_java.shared.LocalSymbolsCache;
-import org.scip_code.scip_java.shared.NoRelativePathMode;
 import org.scip_code.scip_java.shared.ScipDocumentBuilder;
 import org.scip_code.scip_java.shared.ScipShardPaths;
 import org.scip_code.scip_java.shared.ScipShardWriter;
@@ -61,12 +60,12 @@ public final class ScipTaskListener implements TaskListener {
   public void started(TaskEvent e) {
     if (e.getKind() != TaskEvent.Kind.ENTER) return;
     inferBazelSourceroot(e.getSourceFile());
-    Result<Path, String> shardPath = scipShardOutputPath(e);
-    if (!shardPath.isOk()) return;
-    Path output = shardPath.getOrThrow();
-    perSourceState.remove(output);
+    Optional<ScipShardPaths> shardPath = scipShardOutputPath(e);
+    if (shardPath.isEmpty()) return;
+    ScipShardPaths output = shardPath.orElseThrow();
+    perSourceState.remove(output.path);
     try {
-      Files.deleteIfExists(output);
+      Files.deleteIfExists(output.path);
     } catch (IOException ex) {
       reportException(ex, e);
     }
@@ -111,14 +110,12 @@ public final class ScipTaskListener implements TaskListener {
   }
 
   private void onFinishedAnalyze(TaskEvent e) {
-    Result<Path, String> path = scipShardOutputPath(e);
-    if (path == null) return;
-    if (!path.isOk()) {
-      reporter.error(path.getErrorOrThrow(), e);
+    Optional<ScipShardPaths> path = scipShardOutputPath(e);
+    if (path.isEmpty()) {
       return;
     }
-    Path output = path.getOrThrow();
-    PerSourceState state = perSourceState.computeIfAbsent(output, k -> new PerSourceState());
+    ScipShardPaths output = path.orElseThrow();
+    PerSourceState state = perSourceState.computeIfAbsent(output.path, k -> new PerSourceState());
     ScipVisitor visitor =
         new ScipVisitor(
             globals,
@@ -137,10 +134,10 @@ public final class ScipTaskListener implements TaskListener {
 
   private String scipRelativePath(TaskEvent e) {
     Path absolutePath = absolutePathFromUri(options, e.getSourceFile());
-    return ScipShardPaths.relativePath(options.sourceroot, absolutePath);
+    return ScipShardPaths.relativePath(options.sourceroot, options.buildroot, absolutePath);
   }
 
-  private void writeShard(TaskEvent event, Path output, Document document) {
+  private void writeShard(TaskEvent event, ScipShardPaths output, Document document) {
     try {
       ScipShardWriter.writeShard(output, document);
     } catch (IOException e) {
@@ -207,46 +204,8 @@ public final class ScipTaskListener implements TaskListener {
             .resolve(absolutePath.subpath(0, absolutePathDepth - relativePathDepth));
   }
 
-  private Result<Path, String> scipShardOutputPath(TaskEvent e) {
+  private Optional<ScipShardPaths> scipShardOutputPath(TaskEvent e) {
     Path absolutePath = absolutePathFromUri(options, e.getSourceFile());
-    Optional<Path> happyPath =
-        ScipShardPaths.shardPath(options.targetroot, options.sourceroot, absolutePath);
-    if (happyPath.isPresent()) return Result.ok(happyPath.get());
-
-    switch (options.noRelativePath) {
-      case INDEX_ANYWAY:
-        String uniqueFilename =
-            String.format("%d.%s.scip", ++noRelativePathCounter, absolutePath.getFileName());
-        Path output =
-            options
-                .targetroot
-                .resolve("META-INF")
-                .resolve("scip")
-                .resolve("no-relative-path")
-                .resolve(uniqueFilename);
-        return Result.ok(output);
-      case WARNING:
-        reporter.info(
-            String.format(
-                "Skipping file '%s' because it is not under the sourceroot '%s'",
-                absolutePath, options.sourceroot),
-            e);
-      // fall through
-      case SKIP:
-        return null;
-      case ERROR:
-      default:
-        String baseMessage =
-            String.format(
-                "Unable to detect the relative path of '%s'. A common reason for this error is that"
-                    + " the file is auto-generated. To fix this problem update the flag"
-                    + " -no-relative-path:VALUE to have one of the following values: %s.",
-                absolutePath, NoRelativePathMode.validStringValuesWithoutError());
-        if (options.uriScheme == UriScheme.BAZEL) return Result.error(baseMessage);
-        return Result.error(
-            baseMessage
-                + " Alternatively, configure the -sourceroot:PATH flag to point to a directory path"
-                + " that is the parent of all indexed files.");
-    }
+    return ScipShardPaths.shardPath(options.targetroot, options.sourceroot, options.buildroot, absolutePath);
   }
 }
