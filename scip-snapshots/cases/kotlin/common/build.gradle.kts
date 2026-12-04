@@ -61,6 +61,7 @@ kotlin.sourceSets.named("main") {
     generatedKotlin.srcDir(generateCodeTask)
 }
 
+layout.buildDirectory.set(rootProject.layout.projectDirectory.dir("../scip-build"))
 val buildroot = layout.buildDirectory
 val scipTargetroot = buildroot.dir("scip-targetroot")
 val sourceroot = rootProject.rootDir.absolutePath
