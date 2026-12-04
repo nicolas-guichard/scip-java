@@ -21,6 +21,7 @@ object AggregateRunner {
         emitInverseRelationships: Boolean,
         allowEmptyIndex: Boolean,
         allowExportingGlobalSymbolsFromDirectoryEntries: Boolean,
+        buildroot: Path?,
     ): Int {
         val sourceroot = app.env.workingDirectory.toAbsolutePath()
         val absoluteTargetroots =
@@ -40,6 +41,7 @@ object AggregateRunner {
                 absoluteTargetroots,
                 absoluteOutput,
                 sourceroot,
+                buildroot,
                 app.reporter,
                 ToolInfo.newBuilder().setName("scip-java").setVersion(ScipJava.version).build(),
                 parallel,

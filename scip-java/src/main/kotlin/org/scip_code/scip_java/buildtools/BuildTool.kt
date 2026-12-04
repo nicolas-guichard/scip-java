@@ -44,6 +44,7 @@ abstract class BuildTool(val name: String, protected val index: IndexCommand) {
             if (generateScipResult.exitCode != 0) return generateScipResult.exitCode
             return AggregateRunner.run(
                 output = index.finalOutput,
+                buildroot = index.buildroot,
                 targetroots = listOf(targetroot),
                 app = index.app,
                 parallel = index.aggregateParallel,

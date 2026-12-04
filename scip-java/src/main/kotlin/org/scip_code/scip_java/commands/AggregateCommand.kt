@@ -28,6 +28,8 @@ class AggregateCommand : CliktCommand(name = "aggregate") {
             .path()
             .default(Paths.get("index.scip"))
 
+    val buildroot: Path? by option("--buildroot", help = "The root build directory.").path()
+
     private val parallel: Boolean by
         option(
                 "--parallel",
@@ -74,6 +76,7 @@ class AggregateCommand : CliktCommand(name = "aggregate") {
             AggregateRunner.run(
                 output = output,
                 targetroots = targetrootOption + targetrootArgs,
+                buildroot = buildroot,
                 app = app,
                 parallel = parallel,
                 emitInverseRelationships = emitInverseRelationships,

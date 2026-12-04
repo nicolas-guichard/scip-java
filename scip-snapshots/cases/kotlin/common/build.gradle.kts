@@ -81,6 +81,7 @@ val scipIndexKotlin = tasks.register<JavaExec>("scipIndexKotlin") {
     // Locals only: the argument provider must not capture the build script
     // (configuration cache).
     val sourcerootArg = sourceroot
+    val buildrootArg = buildroot.get().toString()
     val targetrootArg = scipTargetroot
     val kotlinSourcesArg = kotlinSources.asFile.absolutePath
     val generatedKotlinSourcesArg = generateCodeTask.get().outputs.files.singleFile
@@ -89,6 +90,8 @@ val scipIndexKotlin = tasks.register<JavaExec>("scipIndexKotlin") {
             listOf(
                 "--sourceroot",
                 sourcerootArg,
+                "--buildroot",
+                buildrootArg,
                 "--targetroot",
                 targetrootArg.get().asFile.absolutePath,
                 "--classpath",
@@ -103,7 +106,7 @@ val scipIndexKotlin = tasks.register<JavaExec>("scipIndexKotlin") {
 tasks.named<JavaCompile>("compileJava") {
     useScipJavac(rootDir, javacShadowJar, scipTargetroot)
     options.annotationProcessorPath = javacShadowJar
-    options.compilerArgs.add("-Xplugin:scip -sourceroot:$sourceroot -targetroot:$targetroot")
+    options.compilerArgs.add("-Xplugin:scip -sourceroot:$sourceroot -buildroot:${buildroot.get()} -targetroot:$targetroot")
     // The Kotlin indexer cleans the targetroot before writing its shards; javac
     // must add its shards afterwards.
     mustRunAfter(scipIndexKotlin)

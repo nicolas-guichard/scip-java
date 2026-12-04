@@ -14,6 +14,7 @@ import kotlin.system.exitProcess
  */
 fun main(args: Array<String>) {
     var sourceroot: Path? = null
+    var buildroot: Path? = null
     var targetroot: Path? = null
     var classpath: List<Path> = emptyList()
     var jdkHome: Path? = Paths.get(System.getProperty("java.home"))
@@ -22,6 +23,7 @@ fun main(args: Array<String>) {
     while (i < args.size) {
         when (val arg = args[i]) {
             "--sourceroot" -> sourceroot = Paths.get(args[++i])
+            "--buildroot" -> buildroot = Paths.get(args[++i])
             "--targetroot" -> targetroot = Paths.get(args[++i])
             "--classpath" ->
                 classpath =
@@ -42,6 +44,7 @@ fun main(args: Array<String>) {
     try {
         KotlinAnalysisIndexer(
                 sourceroot = sourceroot,
+                buildroot = buildroot,
                 targetroot = targetroot,
                 sourceRoots = sourceRoots,
                 classpath = classpath,

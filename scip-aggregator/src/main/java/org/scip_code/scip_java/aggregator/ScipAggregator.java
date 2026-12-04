@@ -30,6 +30,8 @@ import org.scip_code.scip.TextEncoding;
 import org.scip_code.scip.ToolInfo;
 import org.scip_code.scip_java.shared.ScipSymbols;
 
+import static java.util.List.of;
+
 /**
  * Aggregates per-source SCIP shards (one {@link Index} per {@code *.scip} file emitted by the
  * compiler plugins) into a single SCIP index. The aggregator:
@@ -119,26 +121,38 @@ public class ScipAggregator {
   }
 
   private Index metadataIndex() {
-    return Index.newBuilder()
-        .setMetadata(
-            Metadata.newBuilder()
-                .setVersion(ProtocolVersion.UnspecifiedProtocolVersion)
-                .setProjectRoot(options.sourceroot().toUri().toString())
-                .setTextDocumentEncoding(TextEncoding.UTF8)
-                .setToolInfo(
+    Metadata.Builder metadataBuilder = Metadata.newBuilder()
+            .setVersion(ProtocolVersion.UnspecifiedProtocolVersion)
+            .setProjectRoot(options.sourceroot().toUri().toString())
+            .setTextDocumentEncoding(TextEncoding.UTF8)
+            .setToolInfo(
                     ToolInfo.newBuilder()
-                        .setName(options.toolInfo().getName())
-                        .setVersion(options.toolInfo().getVersion())
-                        .addAllArguments(options.toolInfo().getArgumentsList())))
-        .build();
+                            .setName(options.toolInfo().getName())
+                            .setVersion(options.toolInfo().getVersion())
+                            .addAllArguments(options.toolInfo().getArgumentsList()));
+
+
+    if (options.buildroot() != null) {
+      metadataBuilder.setBuildRoot(options.buildroot().toUri().toString());
+    }
+
+    return Index.newBuilder().setMetadata(metadataBuilder).build();
   }
 
   private void processShard(
       Path shardPath, SymbolRewriter rewriter, Map<String, List<String>> inverseReferences) {
-    for (Document shard : readShard(shardPath)) {
-      Document rewritten = rewriteDocument(shard, rewriter, inverseReferences);
-      writer.emitTyped(Index.newBuilder().addDocuments(rewritten).build());
-      options.reporter().processedOneItem();
+    for (boolean build : new boolean[]{false, true}) {
+      for (Document shard : readShard(shardPath, build)) {
+        Document rewritten = rewriteDocument(shard, rewriter, inverseReferences);
+        Index.Builder builder = Index.newBuilder();
+        if (build) {
+          builder.addBuildDocuments(rewritten);
+        } else {
+          builder.addDocuments(rewritten);
+        }
+        writer.emitTyped(builder.build());
+        options.reporter().processedOneItem();
+      }
     }
   }
 
@@ -213,15 +227,17 @@ public class ScipAggregator {
     if (!options.emitInverseRelationships()) return Collections.emptyMap();
     Map<String, List<String>> result = new HashMap<>();
     for (Path shard : shards) {
-      for (Document doc : readShard(shard)) {
-        for (SymbolInformation info : doc.getSymbolsList()) {
-          if (!supportsReferenceRelationship(info)) continue;
-          if (info.getSymbol().isEmpty() || ScipSymbols.isLocal(info.getSymbol())) continue;
-          for (Relationship rel : info.getRelationshipsList()) {
-            if (!rel.getIsImplementation()) continue;
-            if (ScipSymbols.isLocal(rel.getSymbol())) continue;
-            if (isIgnoredOverriddenSymbol(rel.getSymbol())) continue;
-            result.computeIfAbsent(rel.getSymbol(), k -> new ArrayList<>()).add(info.getSymbol());
+      for (boolean build : new boolean[]{false, true}) {
+        for (Document doc : readShard(shard, build)) {
+          for (SymbolInformation info : doc.getSymbolsList()) {
+            if (!supportsReferenceRelationship(info)) continue;
+            if (info.getSymbol().isEmpty() || ScipSymbols.isLocal(info.getSymbol())) continue;
+            for (Relationship rel : info.getRelationshipsList()) {
+              if (!rel.getIsImplementation()) continue;
+              if (ScipSymbols.isLocal(rel.getSymbol())) continue;
+              if (isIgnoredOverriddenSymbol(rel.getSymbol())) continue;
+              result.computeIfAbsent(rel.getSymbol(), k -> new ArrayList<>()).add(info.getSymbol());
+            }
           }
         }
       }
@@ -246,10 +262,15 @@ public class ScipAggregator {
     return options.parallel() ? shards.parallelStream() : shards.stream();
   }
 
-  private Collection<Document> readShard(Path shardPath) {
+  private Collection<Document> readShard(Path shardPath, boolean build) {
     try {
-      if (JAR_PATTERN.matches(shardPath)) return readShardsFromJar(shardPath);
-      return Index.parseFrom(parseFromBytes(Files.readAllBytes(shardPath))).getDocumentsList();
+      if (JAR_PATTERN.matches(shardPath)) return readShardsFromJar(shardPath, build);
+      Index index = Index.parseFrom(parseFromBytes(Files.readAllBytes(shardPath)));
+      if (build) {
+        return index.getBuildDocumentsList();
+      } else {
+        return index.getDocumentsList();
+      }
     } catch (IOException e) {
       options.reporter().error("invalid SCIP shard: " + shardPath);
       options.reporter().error(e);
@@ -257,7 +278,7 @@ public class ScipAggregator {
     }
   }
 
-  private Collection<Document> readShardsFromJar(Path jarFile) throws IOException {
+  private Collection<Document> readShardsFromJar(Path jarFile, boolean build) throws IOException {
     List<Document> result = new ArrayList<>();
     try (JarFile jar = new JarFile(jarFile.toFile())) {
       Enumeration<JarEntry> entries = jar.entries();
@@ -265,7 +286,12 @@ public class ScipAggregator {
         JarEntry entry = entries.nextElement();
         if (!entry.getName().endsWith(".scip")) continue;
         byte[] bytes = InputStreamBytes.readAll(jar.getInputStream(entry));
-        result.addAll(Index.parseFrom(parseFromBytes(bytes)).getDocumentsList());
+        Index index = Index.parseFrom(parseFromBytes(bytes));
+        if (build) {
+          result.addAll(index.getBuildDocumentsList());
+        } else {
+          result.addAll(index.getDocumentsList());
+        }
       }
     }
     return result;

@@ -57,6 +57,7 @@ public class BazelBuildTool {
             options.targetroots,
             options.output,
             options.sourceroot,
+            options.buildroot,
             reporter,
             ToolInfo.newBuilder().setName("scip-java").setVersion("HEAD").build(),
             options.parallel,

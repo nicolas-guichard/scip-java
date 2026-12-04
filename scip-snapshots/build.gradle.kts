@@ -7,6 +7,7 @@ plugins {
 
 dependencies {
     implementation(project(":scip-java"))
+    implementation(libs.annotations)
     implementation(libs.scip.java.bindings)
 }
 
