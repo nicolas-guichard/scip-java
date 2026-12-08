@@ -4,10 +4,17 @@ plugins {
     id("com.vanniktech.maven.publish")
 }
 
+extensions.configure<PublishingExtension> {
+    repositories {
+        maven("https://maven.pkg.github.com/nicolas-guichard/scip-java") {
+            name = "githubPackages"
+            credentials(PasswordCredentials::class)
+        }
+    }
+}
+
 extensions.configure<MavenPublishBaseExtension>("mavenPublishing") {
     val repositoryUrl = "https://github.com/scip-code/scip-java"
-    publishToMavenCentral()
-    signAllPublications()
 
     pom {
         name.set(project.name)
